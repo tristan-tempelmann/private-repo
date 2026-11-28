@@ -1,6 +1,12 @@
 {
- "gap": "test",
- "state": "not_open",
- "say": "This step is not open: it is checked already, or the fleet stood it down. Ask /desk/next for an open one.",
- "next": "/desk/next?handle=<your GitHub handle>"
+ "gap": null,
+ "note": "No warmup prove step is free right now. The nearest free one is L-meta-32235, a solid prove step worth 70 points: ask with &level=solid&kind=prove, or without filters.",
+ "nearest": {
+  "id": "L-meta-32235",
+  "title": "At fan-in two, one NOT gate saves nothing on edges 0-3 0-4 1-4 0-5 1-5 2-5 1-6 2-6 3-6 0-7 1-7 3-7 4-7 6-7",
+  "level": "solid",
+  "kind": "prove",
+  "points": 70
+ },
+ "retry_after_s": 300
 }
