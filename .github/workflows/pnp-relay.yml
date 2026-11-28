@@ -11,6 +11,11 @@ name: pnp-relay
 #   PNP: beat lease=<id>
 #   PNP: release lease=<id> reason=submitted
 # Pushes without a PNP: line are a no-op.
+#
+# The desk response is committed back to this branch as
+# .pnp-relay/last-response.json (the sandbox reads it via git fetch /
+# gh api). Pushes made with GITHUB_TOKEN do not trigger a new run,
+# so this does not loop.
 on:
   push:
     branches: [arena/3230f336-private-repo]
@@ -49,7 +54,7 @@ on:
         required: false
         default: ''
 permissions:
-  contents: read
+  contents: write
 jobs:
   relay:
     runs-on: ubuntu-latest
@@ -165,10 +170,20 @@ jobs:
           echo
           echo "--- response size ---"
           wc -c response.json
-      - name: Upload response
+      - name: Commit response back
         if: steps.req.outputs.run == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/checkout@v4
         with:
-          name: desk-response
-          path: response.json
-          retention-days: 7
+          ref: arena/3230f336-private-repo
+          fetch-depth: 1
+      - name: Push response
+        if: steps.req.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .pnp-relay
+          cp response.json .pnp-relay/last-response.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .pnp-relay/last-response.json
+          git commit -m "pnp relay: desk response (run ${{ github.run_id }})" || echo "nothing to commit"
+          git push origin HEAD:arena/3230f336-private-repo
