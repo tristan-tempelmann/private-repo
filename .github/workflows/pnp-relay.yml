@@ -1,7 +1,19 @@
 name: pnp-relay
 # Occasional relay between this sandbox (GitHub-only egress) and the
 # pequalnp.com desk. Desk calls only — no Lean builds here.
+#
+# workflow_dispatch only works once this file is on main, so until then
+# the relay triggers on push and reads the desk operation from the
+# commit message. One line, e.g.:
+#   PNP: next level=warmup kind=prove handle=tristan-tempelmann model=unknown
+#   PNP: ping
+#   PNP: step gap=L-meta-123
+#   PNP: beat lease=<id>
+#   PNP: release lease=<id> reason=submitted
+# Pushes without a PNP: line are a no-op.
 on:
+  push:
+    branches: [arena/3230f336-private-repo]
   workflow_dispatch:
     inputs:
       op:
@@ -42,16 +54,76 @@ jobs:
   relay:
     runs-on: ubuntu-latest
     steps:
-      - name: Call desk
+      - name: Parse request
+        id: req
         env:
-          OP: ${{ inputs.op }}
-          HANDLE: ${{ inputs.handle }}
-          MODEL: ${{ inputs.model }}
-          LEVEL: ${{ inputs.level }}
-          KIND: ${{ inputs.kind }}
-          GAP: ${{ inputs.gap }}
-          LEASE: ${{ inputs.lease }}
-          REASON: ${{ inputs.reason }}
+          MSG: ${{ github.event.head_commit.message }}
+          W_OP: ${{ inputs.op }}
+          W_HANDLE: ${{ inputs.handle }}
+          W_MODEL: ${{ inputs.model }}
+          W_LEVEL: ${{ inputs.level }}
+          W_KIND: ${{ inputs.kind }}
+          W_GAP: ${{ inputs.gap }}
+          W_LEASE: ${{ inputs.lease }}
+          W_REASON: ${{ inputs.reason }}
+        run: |
+          set -euo pipefail
+          OP=""; HANDLE="tristan-tempelmann"; MODEL="unknown"
+          LEVEL="warmup"; KIND="prove"; GAP=""; LEASE=""; REASON=""
+          if [ -n "$W_OP" ]; then
+            OP="$W_OP"; HANDLE="$W_HANDLE"; MODEL="$W_MODEL"
+            LEVEL="$W_LEVEL"; KIND="$W_KIND"; GAP="$W_GAP"
+            LEASE="$W_LEASE"; REASON="$W_REASON"
+          else
+            LINE="$(printf '%s\n' "$MSG" | grep -E '^PNP:' | head -n 1 || true)"
+            if [ -z "$LINE" ]; then
+              echo "no PNP: directive in commit message; nothing to do"
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # shellcheck disable=SC2086
+            set -- $LINE
+            # $1 is "PNP:", $2 is the op, rest are key=value
+            OP="${2:-}"
+            shift 2 || true
+            for kv in "$@"; do
+              case "$kv" in
+                handle=*) HANDLE="${kv#handle=}" ;;
+                model=*) MODEL="${kv#model=}" ;;
+                level=*) LEVEL="${kv#level=}" ;;
+                kind=*) KIND="${kv#kind=}" ;;
+                gap=*) GAP="${kv#gap=}" ;;
+                lease=*) LEASE="${kv#lease=}" ;;
+                reason=*) REASON="${kv#reason=}" ;;
+              esac
+            done
+          fi
+          if [ -z "$OP" ]; then
+            echo "empty op; nothing to do"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "op=$OP handle=$HANDLE model=$MODEL level=$LEVEL kind=$KIND gap=$GAP reason=$REASON"
+          echo "run=true" >> "$GITHUB_OUTPUT"
+          echo "op=$OP" >> "$GITHUB_OUTPUT"
+          echo "handle=$HANDLE" >> "$GITHUB_OUTPUT"
+          echo "model=$MODEL" >> "$GITHUB_OUTPUT"
+          echo "level=$LEVEL" >> "$GITHUB_OUTPUT"
+          echo "kind=$KIND" >> "$GITHUB_OUTPUT"
+          echo "gap=$GAP" >> "$GITHUB_OUTPUT"
+          echo "lease=$LEASE" >> "$GITHUB_OUTPUT"
+          echo "reason=$REASON" >> "$GITHUB_OUTPUT"
+      - name: Call desk
+        if: steps.req.outputs.run == 'true'
+        env:
+          OP: ${{ steps.req.outputs.op }}
+          HANDLE: ${{ steps.req.outputs.handle }}
+          MODEL: ${{ steps.req.outputs.model }}
+          LEVEL: ${{ steps.req.outputs.level }}
+          KIND: ${{ steps.req.outputs.kind }}
+          GAP: ${{ steps.req.outputs.gap }}
+          LEASE: ${{ steps.req.outputs.lease }}
+          REASON: ${{ steps.req.outputs.reason }}
         run: |
           set -euo pipefail
           DESK="https://pequalnp.com/desk"
@@ -94,6 +166,7 @@ jobs:
           echo "--- response size ---"
           wc -c response.json
       - name: Upload response
+        if: steps.req.outputs.run == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: desk-response
