@@ -59,6 +59,11 @@ jobs:
   relay:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: arena/3230f336-private-repo
+          fetch-depth: 1
       - name: Parse request
         id: req
         env:
@@ -170,20 +175,15 @@ jobs:
           echo
           echo "--- response size ---"
           wc -c response.json
-      - name: Commit response back
-        if: steps.req.outputs.run == 'true'
-        uses: actions/checkout@v4
-        with:
-          ref: arena/3230f336-private-repo
-          fetch-depth: 1
       - name: Push response
         if: steps.req.outputs.run == 'true'
         run: |
           set -euo pipefail
+          git checkout -B arena/3230f336-private-repo
           mkdir -p .pnp-relay
           cp response.json .pnp-relay/last-response.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .pnp-relay/last-response.json
           git commit -m "pnp relay: desk response (run ${{ github.run_id }})" || echo "nothing to commit"
-          git push origin HEAD:arena/3230f336-private-repo
+          git push origin arena/3230f336-private-repo
