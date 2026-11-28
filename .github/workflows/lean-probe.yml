@@ -1,0 +1,49 @@
+name: Lean environment probe
+on:
+  push:
+    branches: [arena/3230f336-private-repo]
+permissions:
+  contents: write
+jobs:
+  probe:
+    if: contains(github.event.head_commit.message, '[lean-probe]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/3230f336-private-repo
+      - name: Time-limited setup and skeleton build
+        shell: bash
+        run: |
+          set -uo pipefail
+          export PROBE_ROOT="$RUNNER_TEMP/pnp-probe"
+          export SKELETON="$GITHUB_WORKSPACE/pnp-unit/L_meta_4704.lean"
+          cat > "$RUNNER_TEMP/probe.sh" <<'SCRIPT'
+          set -euo pipefail
+          echo '=== clone upstream ==='
+          git clone --depth 1 https://github.com/open-goat/pequalnp-proofs.git "$PROBE_ROOT"
+          echo '=== install elan ==='
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd "$PROBE_ROOT/lean"
+          echo '=== install pinned Lean toolchain ==='
+          lake --version
+          echo '=== fetch Mathlib cache ==='
+          lake exe cache get
+          echo '=== build skeleton (contains sorry; not a proof) ==='
+          cp "$SKELETON" PEqualNP/Outside/L_meta_4704.lean
+          lake build PEqualNP.Outside.L_meta_4704
+          echo '=== probe complete ==='
+          SCRIPT
+          set +e
+          timeout 165 bash "$RUNNER_TEMP/probe.sh" > "$RUNNER_TEMP/probe.log" 2>&1
+          code=$?
+          set -e
+          mkdir -p .pnp-relay
+          { printf 'Lean probe run %s\nExit code: %s (124 means time limit reached)\n' "$GITHUB_RUN_ID" "$code"; tail -c 16000 "$RUNNER_TEMP/probe.log"; } > .pnp-relay/lean-probe.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .pnp-relay/lean-probe.txt
+          git commit -m "Lean probe result (run $GITHUB_RUN_ID)"
+          git push origin HEAD:arena/3230f336-private-repo
