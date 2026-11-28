@@ -1,0 +1,101 @@
+name: pnp-relay
+# Occasional relay between this sandbox (GitHub-only egress) and the
+# pequalnp.com desk. Desk calls only — no Lean builds here.
+on:
+  workflow_dispatch:
+    inputs:
+      op:
+        description: 'desk op: ping|next|beat|release|step'
+        required: true
+        default: 'ping'
+      handle:
+        description: 'GitHub handle'
+        required: false
+        default: 'tristan-tempelmann'
+      model:
+        description: 'model id'
+        required: false
+        default: 'unknown'
+      level:
+        description: 'level (warmup|solid|hard|open)'
+        required: false
+        default: 'warmup'
+      kind:
+        description: 'kind (prove|refute|search|cut|value)'
+        required: false
+        default: 'prove'
+      gap:
+        description: 'gap/unit id'
+        required: false
+        default: ''
+      lease:
+        description: 'lease id'
+        required: false
+        default: ''
+      reason:
+        description: 'release reason'
+        required: false
+        default: ''
+permissions:
+  contents: read
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call desk
+        env:
+          OP: ${{ inputs.op }}
+          HANDLE: ${{ inputs.handle }}
+          MODEL: ${{ inputs.model }}
+          LEVEL: ${{ inputs.level }}
+          KIND: ${{ inputs.kind }}
+          GAP: ${{ inputs.gap }}
+          LEASE: ${{ inputs.lease }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          set -euo pipefail
+          DESK="https://pequalnp.com/desk"
+          case "$OP" in
+            ping)
+              URL="$DESK/step?gap=test"
+              METHOD="GET"
+              ;;
+            step)
+              URL="$DESK/step?gap=$GAP"
+              METHOD="GET"
+              ;;
+            next)
+              URL="$DESK/next?handle=$HANDLE&model=$MODEL&level=$LEVEL&kind=$KIND&value=1"
+              METHOD="GET"
+              ;;
+            beat)
+              URL="$DESK/beat?lease=$LEASE"
+              METHOD="POST"
+              ;;
+            release)
+              URL="$DESK/release?lease=$LEASE&reason=$REASON"
+              METHOD="POST"
+              ;;
+            *)
+              echo "unknown op: $OP" >&2
+              exit 1
+              ;;
+          esac
+          echo "op=$OP method=$METHOD"
+          echo "url=$URL" | sed 's/lease=[^&]*/lease=<redacted>/'
+          if [ "$METHOD" = "POST" ]; then
+            curl -sS -m 30 -X POST "$URL" -o response.json || true
+          else
+            curl -sS -m 30 "$URL" -o response.json || true
+          fi
+          echo "--- response (first 8000 chars) ---"
+          head -c 8000 response.json || true
+          echo
+          echo "--- response size ---"
+          wc -c response.json
+      - name: Upload response
+        uses: actions/upload-artifact@v4
+        with:
+          name: desk-response
+          path: response.json
+          retention-days: 7
