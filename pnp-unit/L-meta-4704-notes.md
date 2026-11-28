@@ -1,6 +1,6 @@
 # L-meta-4704 proof investigation
 
-Status: **open, no proof submitted**. The skeleton contains `sorry`. The observations below are a plan, not checked Lean code.
+Status: **open, no proof submitted**. The main theorem contains `sorry`. The incidence-counting helper in `L_meta_4704.lean`, adapted from the existing reduction, was checked by Lean in Actions run 46130686905. The observations below are a plan, not a completed proof.
 
 Let `q = x1`, `N = x2`, `S = x3`, and `C = x4`. The goal is `N * q ≤ 100 * C.size`. Each of the N lines has q+1 points, so the incidence set has `N * (q+1)` elements.
 
