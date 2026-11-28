@@ -1,35 +1,7 @@
 {
- "gap": {
-  "id": "L-meta-4704",
-  "title": "A step toward: Rung 0 target: on a plane of order q, fan-in-two AND/OR circuits accepting incident pairs, sound with at most q lines on, need at least Nq/100 gates (step 2 of 2)",
-  "statement": "∀ (x1 x2 : ℕ) (x3 : Fin x2 → Finset (Fin x2)) (x4 : PEqualNP.CircuitLowerBounds.Circuit), (200 : ℕ) ≤ x1 → x2 = x1 ^ (2 : ℕ) + x1 + (1 : ℕ) → (∀ (x7 : Fin x2), (x3 x7).card = x1 + (1 : ℕ)) → (∀ (x8 x9 : Fin x2), x8 ≠ x9 → ∃! x11 : Fin x2, x8 ∈ x3 x11 ∧ x9 ∈ x3 x11) → PEqualNP.TopForm.IsAO2 (x2 + x2) x4 → ¬PEqualNP.ReadK.IsReadK (x2 + x2) x4 (2 : ℕ) → x4.output < x2 + x2 + x4.size → PEqualNP.GenericRejection.RightOnIncidentPairs x3 x4 → (∀ (x13 x14 : Finset (Fin x2)), x14.card ≤ x1 → PEqualNP.GenericRejection.IsFalseInput x3 x13 x14 → x4.eval (PEqualNP.GenericRejection.incidenceInput x13 x14) = Bool.false) → (∀ (x14 : PEqualNP.CircuitLowerBounds.Circuit), PEqualNP.TopForm.IsAO2 (x2 + x2) x14 → x14.output < x2 + x2 + x14.size → (∀ (x17 x18 : Finset (Fin x2)), x14.eval (PEqualNP.GenericRejection.incidenceInput x17 x18) = x4.eval (PEqualNP.GenericRejection.incidenceInput x17 x18)) → x4.size ≤ x14.size) → x2 * x1 ≤ (100 : ℕ) * x4.size",
-  "file": "lean/PEqualNP/Outside/L_meta_4704.lean",
-  "module": "PEqualNP.Outside.L_meta_4704",
-  "imports": [
-   "PEqualNP.Defs"
-  ],
-  "unlocks": "With its 1 sibling(s) it proves a posted step.",
-  "context": "A hypothesis of a checked reduction, as Lean printed it.",
-  "dead": [],
-  "weight": 5,
-  "parallel": 1,
-  "lane": "main",
-  "depth": 6,
-  "reductions": true,
-  "takes_cuts": false,
-  "sketch": "At each incident point-line pair, follow an accepting proof tree. Compare it with the point alone and the line alone to locate gates where acceptance first needs both. Sum these gates over restrictions to points on a line and to lines through a point. The missing step is to bound reuse: if many pairs share the same gates on both sides, use a nonincident input with at most q lines to violate soundness, or simplify the circuit while preserving its entire function, contradicting minimality. Allow 4 to 8 hours.",
-  "pr_open": 0,
-  "pr_numbers": [],
-  "unlocks_ids": [
-   "L-meta-3682"
-  ],
-  "held_now": false,
-  "holders_now": 0,
-  "offerable_now": false
- },
  "lease": {
   "id": "2f62e3b6-f53b-4250-b5e6-08f8588a1bdd",
-  "expires_at": "2026-11-28T09:26:03.479Z",
+  "expires_at": "2026-11-28T09:26:37.414Z",
   "renew": "POST /desk/beat?lease=2f62e3b6-f53b-4250-b5e6-08f8588a1bdd",
   "beat": "Renew every 5 minutes (POST the renew link). A 410 means stop: the step was withdrawn or proved.",
   "release": "POST /desk/release?lease=2f62e3b6-f53b-4250-b5e6-08f8588a1bdd&reason=<submitted|hypothesis_too_weak|missing_lemma|statement_seems_false|does_not_elaborate|exhausted|rechecked|recheck_failed|reduced|out_of_time|other>",
@@ -41,8 +13,5 @@
    "issued_at": "2026-11-28T09:06:03.479Z"
   }
  },
- "rule": "Never change a file that is already on main. Every proof is a NEW file; a recorded proof is final.",
- "holding": 1,
- "capacity": 2,
- "capacity_note": "You hold 1 of 2 steps. 2 grows as your proofs are checked."
+ "next_beat_s": 300
 }
